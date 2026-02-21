@@ -9,6 +9,15 @@ enum class AutoFillerState
     PLAYING_FILLER
 };
 
+// Override by user
+enum class OverrideMode
+{
+    NONE,           // Auto
+    FORCE_STUDIO,
+    FORCE_FILLER
+};
+
+
 class StateMachine
 {
 public:
@@ -22,6 +31,8 @@ public:
 
     void setStateChangeCallback(StateChangeCallback callback);
 
+    void setOverrideMode(OverrideMode mode);
+
 private:
     void changeState(AutoFillerState newState);
 
@@ -30,6 +41,8 @@ private:
 
     double silenceTimer;
     double silenceThreshold;
+
+    OverrideMode overrideMode = OverrideMode::NONE;
 
     StateChangeCallback onStateChanged;
 };

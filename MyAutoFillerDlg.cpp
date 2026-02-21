@@ -9,7 +9,7 @@
 #include "StateMachine.h"
 #include "SilenceDetector.h"
 #include "AudioEngine.h"
-
+#include "AppMode.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -54,7 +54,7 @@ END_MESSAGE_MAP()
 
 
 CMyAutoFillerDlg::CMyAutoFillerDlg(CWnd* pParent /*=nullptr*/)
-	: CDialogEx(IDD_MYAUTOFILLER_DIALOG, pParent)
+	: CDialogEx(IDD_MYAUTOFILLER_DIALOG, pParent), m_currentMode(AppMode::Auto)
 {
 	m_hIcon = AfxGetApp()->LoadIcon(IDR_MAINFRAME);
 	
@@ -73,6 +73,7 @@ BEGIN_MESSAGE_MAP(CMyAutoFillerDlg, CDialogEx)
 	ON_WM_TIMER()
 	ON_WM_DESTROY()
 
+	ON_BN_CLICKED(IDC_BUTTON_MODE, &CMyAutoFillerDlg::OnBnClickedButtonMode)
 END_MESSAGE_MAP()
 
 
@@ -108,22 +109,45 @@ BOOL CMyAutoFillerDlg::OnInitDialog()
 	SetIcon(m_hIcon, FALSE);		// Set small icon
 
 	// TODO: Add extra initialization here
-	m_audioEngine.initialize();
+	// Initialize with device name substrings
+	if (!m_audioEngine.initialize("Microphone Array", 
+								  "CABLE In 16ch"))
+	{
+		AfxMessageBox(L"Audio Engine initialization failed!");
+		return FALSE;
+	}
+
+	// Load filler file
+	m_audioEngine.loadAudioFile("C:\\Music\\test.wav");
+
 	m_audioEngine.start();
 
+	// Default to Studio
+	m_audioEngine.setPlaybackSource(PlaybackSource::STUDIO);
+
 	m_stateMachine.setStateChangeCallback(
-		[](AutoFillerState state)
+		[this](AutoFillerState state)
 		{
 			if (state == AutoFillerState::PLAYING_FILLER)
+			{
 				OutputDebugString(L"[State] PLAYING_FILLER\n");
+				GetDlgItem(IDC_STATIC_STATUS)->SetWindowText(L"FILLER PLAYING");
+
+				m_audioEngine.setPlaybackSource(PlaybackSource::FILLER);
+			}
 
 			if (state == AutoFillerState::STUDIO_ACTIVE)
+			{
 				OutputDebugString(L"[State] STUDIO_ACTIVE\n");
+				GetDlgItem(IDC_STATIC_STATUS)->SetWindowText(L"STUDIO ACTIVE");
+
+				m_audioEngine.setPlaybackSource(PlaybackSource::STUDIO);
+			}
 		}
 	);
 
 	// Start control timer (100ms tick)
-	SetTimer(1, 100, NULL);		// ---testing
+	SetTimer(1, 100, NULL);		// 
 
 
 	return TRUE;  // return TRUE  unless you set the focus to a control
@@ -184,19 +208,23 @@ void CMyAutoFillerDlg::OnTimer(UINT_PTR nIDEvent)
 	if (nIDEvent == 1)
 	{
 		bool isSilent = m_audioEngine.isStudioSilent();
-		m_stateMachine.update(isSilent, 0.1);
-
-		static double elapsed = 0.0;
-
-		elapsed += 0.1; // 100ms
-
-		// Flip silence every 5 seconds
-		if (elapsed >= 5.0)
+		// Apply mode override
+		switch (m_currentMode)
 		{
-			isSilent = !isSilent;
-			elapsed = 0.0;
+		case AppMode::FillerOnly:
+			m_stateMachine.setOverrideMode(OverrideMode::FORCE_FILLER);
+			break;
+
+		case AppMode::StudioOnly:
+			m_stateMachine.setOverrideMode(OverrideMode::FORCE_STUDIO);
+			break;
+
+		case AppMode::Auto:
+			m_stateMachine.setOverrideMode(OverrideMode::NONE);
+			break;
 		}
 
+		// Single update call
 		m_stateMachine.update(isSilent, 0.1);
 	}
 
@@ -210,4 +238,42 @@ void CMyAutoFillerDlg::OnDestroy()
 
 	m_audioEngine.stop();
 	m_audioEngine.shutdown();
+}
+
+void CMyAutoFillerDlg::OnBnClickedButtonMode()
+{
+	switch (m_currentMode)
+	{
+	case AppMode::FillerOnly:
+		m_currentMode = AppMode::StudioOnly;
+		break;
+
+	case AppMode::StudioOnly:
+		m_currentMode = AppMode::Auto;
+		break;
+
+	case AppMode::Auto:
+		m_currentMode = AppMode::FillerOnly;
+		break;
+	}
+
+	// Update button text
+	CString text;
+
+	switch (m_currentMode)
+	{
+	case AppMode::FillerOnly:
+		text = L"Mode: Filler Only";
+		break;
+
+	case AppMode::StudioOnly:
+		text = L"Mode: Studio Only";
+		break;
+
+	case AppMode::Auto:
+		text = L"Mode: Auto";
+		break;
+	}
+
+	GetDlgItem(IDC_BUTTON_MODE)->SetWindowText(text);
 }

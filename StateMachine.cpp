@@ -10,31 +10,33 @@ StateMachine::StateMachine(double silenceThresholdSeconds)
 
 void StateMachine::update(bool isStudioSilent, double deltaTimeSeconds)
 {
+    // Manual override first
+    if (overrideMode == OverrideMode::FORCE_STUDIO)
+    {
+        changeState(AutoFillerState::STUDIO_ACTIVE);
+        return;
+    }
+
+    if (overrideMode == OverrideMode::FORCE_FILLER)
+    {
+        changeState(AutoFillerState::PLAYING_FILLER);
+        return;
+    }
+
+    // Normal Auto logic
     if (isStudioSilent)
     {
         silenceTimer += deltaTimeSeconds;
-    }
-    else
-    {
-        silenceTimer = 0.0;
-    }
 
-    switch (currentState.load())
-    {
-    case AutoFillerState::STUDIO_ACTIVE:
         if (silenceTimer >= silenceThreshold)
         {
             changeState(AutoFillerState::PLAYING_FILLER);
         }
-        break;
-
-    case AutoFillerState::PLAYING_FILLER:
-        if (!isStudioSilent)
-        {
-            silenceTimer = 0.0;
-            changeState(AutoFillerState::STUDIO_ACTIVE);
-        }
-        break;
+    }
+    else
+    {
+        silenceTimer = 0.0;
+        changeState(AutoFillerState::STUDIO_ACTIVE);
     }
 }
 
@@ -56,4 +58,9 @@ void StateMachine::changeState(AutoFillerState newState)
     {
         onStateChanged(newState);
     }
+}
+
+void StateMachine::setOverrideMode(OverrideMode mode)
+{
+    overrideMode = mode;
 }

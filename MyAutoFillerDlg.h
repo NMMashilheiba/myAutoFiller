@@ -3,6 +3,7 @@
 
 #include "StateMachine.h"
 #include "AudioEngine.h"
+#include "AppMode.h"
 
 // CMyAutoFillerDlg dialog
 class CMyAutoFillerDlg : public CDialogEx
@@ -30,6 +31,7 @@ protected:
 	afx_msg void OnPaint();
 	afx_msg HCURSOR OnQueryDragIcon();
 	afx_msg void OnDestroy();
+
 	DECLARE_MESSAGE_MAP()
 	
 	afx_msg void OnTimer(UINT_PTR nIDEvent);
@@ -38,4 +40,8 @@ protected:
 private:
 	StateMachine m_stateMachine;
 	AudioEngine m_audioEngine;
+	AppMode m_currentMode;
+	
+public:
+	afx_msg void OnBnClickedButtonMode();
 };

@@ -31,3 +31,8 @@ float SilenceDetector::calculateRMS(const float* buffer, int frameCount, int cha
 
     return static_cast<float>(std::sqrt(sum / totalSamples));
 }
+
+bool SilenceDetector::isStudioSilent() const
+{
+    return m_isStudioSilent.load(std::memory_order_relaxed);
+}
