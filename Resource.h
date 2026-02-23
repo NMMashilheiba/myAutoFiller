@@ -7,16 +7,28 @@
 #define IDS_ABOUTBOX                    101
 #define IDD_MYAUTOFILLER_DIALOG         102
 #define IDR_MAINFRAME                   128
+#define IDD_DIALOG_IMPORT               130
+#define IDD_DIALOG_FILEVIEW             132
 #define IDC_BUTTON_MODE                 1000
 #define IDC_STATIC_STATUS               1001
+#define IDC_PROGRESS_RMS                1002
+#define IDC_LIST_FILES                  1003
+#define IDC_BUTTON_BROWSE               1004
+#define IDC_BUTTON_IMPORT               1005
+#define IDC_LIST1                       1006
+#define IDC_LIST_MEDIA                  1006
+#define IDC_BUTTON_F                    1006
+#define IDC_BUTTON_FILE_VIEW            1006
+#define IDC_BUTTON_TOGGLE_CR            1007
+#define IDC_BUTTON_DELETE               1008
 
 // Next default values for new objects
 // 
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        130
+#define _APS_NEXT_RESOURCE_VALUE        134
 #define _APS_NEXT_COMMAND_VALUE         32771
-#define _APS_NEXT_CONTROL_VALUE         1002
+#define _APS_NEXT_CONTROL_VALUE         1009
 #define _APS_NEXT_SYMED_VALUE           101
 #endif
 #endif

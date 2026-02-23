@@ -10,14 +10,17 @@
 #include "SilenceDetector.h"
 #include "AudioEngine.h"
 #include "AppMode.h"
+#include "ImportDlg.h"
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
 #endif
+#include "DatabaseManager.h"
 
+
+DatabaseManager m_db;
 
 // CAboutDlg dialog used for App About
-
 class CAboutDlg : public CDialogEx
 {
 public:
@@ -74,6 +77,8 @@ BEGIN_MESSAGE_MAP(CMyAutoFillerDlg, CDialogEx)
 	ON_WM_DESTROY()
 
 	ON_BN_CLICKED(IDC_BUTTON_MODE, &CMyAutoFillerDlg::OnBnClickedButtonMode)
+	ON_BN_CLICKED(IDC_BUTTON_IMPORT, &CMyAutoFillerDlg::OnBnClickedButtonImport)
+	ON_BN_CLICKED(IDC_BUTTON_FILE_VIEW, &CMyAutoFillerDlg::OnBnClickedButtonFileView)
 END_MESSAGE_MAP()
 
 
@@ -110,7 +115,7 @@ BOOL CMyAutoFillerDlg::OnInitDialog()
 
 	// TODO: Add extra initialization here
 	// Initialize with device name substrings
-	if (!m_audioEngine.initialize("Microphone Array", 
+		if (!m_audioEngine.initialize("Microphone Array", 
 								  "CABLE In 16ch"))
 	{
 		AfxMessageBox(L"Audio Engine initialization failed!");
@@ -145,6 +150,10 @@ BOOL CMyAutoFillerDlg::OnInitDialog()
 			}
 		}
 	);
+
+	// DB initialization
+	m_db.open("media.db");
+	m_db.createTables();
 
 	// Start control timer (100ms tick)
 	SetTimer(1, 100, NULL);		// 
@@ -226,6 +235,22 @@ void CMyAutoFillerDlg::OnTimer(UINT_PTR nIDEvent)
 
 		// Single update call
 		m_stateMachine.update(isSilent, 0.1);
+
+		float rms = m_audioEngine.getCurrentRMS();
+
+		// Convert RMS (0.0 – 1.0) to 0 – 100 scale
+		int meterValue = static_cast<int>(rms * 100.0f);
+
+		// Clamp
+		if (meterValue > 100) meterValue = 100;
+		if (meterValue < 0) meterValue = 0;
+
+		CProgressCtrl* pMeter = (CProgressCtrl*)GetDlgItem(IDC_PROGRESS_RMS);
+		if (pMeter)
+		{
+			pMeter->SetRange(0, 100);
+			pMeter->SetPos(meterValue);
+		}
 	}
 
 	CDialogEx::OnTimer(nIDEvent);
@@ -276,4 +301,22 @@ void CMyAutoFillerDlg::OnBnClickedButtonMode()
 	}
 
 	GetDlgItem(IDC_BUTTON_MODE)->SetWindowText(text);
+}
+
+void CMyAutoFillerDlg::OnBnClickedButtonImport()
+{
+	CImportDlg dlg(&m_db, this);
+
+	if (dlg.DoModal() == IDOK)
+	{
+		AfxMessageBox(_T("Import completed successfully."));
+	}
+}
+
+
+void CMyAutoFillerDlg::OnBnClickedButtonFileView()
+{
+	// TODO: Add your control notification handler code here
+	CFileViewDlg dlg(&m_db, this);
+	dlg.DoModal();
 }

@@ -4,6 +4,7 @@
 
 #include "AudioEngine.h"
 #include "SilenceDetector.h"
+#include "MyAutoFillerDlg.h"
 
 #define FRAMES_PER_BUFFER 512
 
@@ -14,7 +15,8 @@ AudioEngine::AudioEngine()
     m_channels(2),
     m_sampleRate(48000),
     m_silenceDetector(0.001f),
-    m_isStudioSilent(false)
+    m_isStudioSilent(false),
+    m_currentRMS(0.0f)
 {
 }
 
@@ -202,10 +204,28 @@ int AudioEngine::audioCallback(
         engine->fillFromFileBuffer(output, framesPerBuffer);
     }
 
+    // Compute RMS here
+    float sum = 0.0f;
+    unsigned long samples = framesPerBuffer * engine->m_channels;
+
+    for (unsigned long i = 0; i < samples; ++i)
+    {
+        float s = output[i];
+        sum += s * s;
+    }
+
+    float rms = std::sqrt(sum / samples);
+    engine->m_currentRMS.store(rms);
+
     return paContinue;
 }
 
 bool AudioEngine::isStudioSilent() const
 {
     return m_silenceDetector.isStudioSilent();
+}
+
+float AudioEngine::getCurrentRMS() const
+{
+    return m_currentRMS.load();
 }

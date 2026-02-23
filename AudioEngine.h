@@ -30,6 +30,7 @@ public:
     void setPlaybackSource(PlaybackSource source);
     bool isStudioSilent() const;
     bool loadAudioFile(const std::string& path);
+    float getCurrentRMS() const;
 
 private:
     static int audioCallback(
@@ -56,4 +57,8 @@ private:
 
     SilenceDetector m_silenceDetector;
     std::atomic<bool> m_isStudioSilent;
+
+    std::atomic<float> m_currentRMS;
+    
+    
 };

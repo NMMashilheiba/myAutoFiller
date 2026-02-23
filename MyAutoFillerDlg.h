@@ -5,6 +5,9 @@
 #include "AudioEngine.h"
 #include "AppMode.h"
 
+#include "DatabaseManager.h"
+#include "FileViewDlg.h"
+
 // CMyAutoFillerDlg dialog
 class CMyAutoFillerDlg : public CDialogEx
 {
@@ -44,4 +47,7 @@ private:
 	
 public:
 	afx_msg void OnBnClickedButtonMode();
+	afx_msg void OnBnClickedButtonImport();
+	DatabaseManager m_db;
+	afx_msg void OnBnClickedButtonFileView();
 };
